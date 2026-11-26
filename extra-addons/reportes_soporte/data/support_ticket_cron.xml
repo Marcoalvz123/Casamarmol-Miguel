@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="cron_support_ticket_auto_close" model="ir.cron">
+        <field name="name">Cierre automático de tickets (48h)</field>
+        <field name="model_id" ref="model_support_ticket"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_auto_close_tickets()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">hours</field>
+        <field name="numbercall">-1</field>
+    </record>
+
+    <record id="cron_support_ticket_reminder" model="ir.cron">
+        <field name="name">Recordatorio 24h a solicitantes</field>
+        <field name="model_id" ref="model_support_ticket"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_reminder_24h()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">hours</field>
+        <field name="numbercall">-1</field>
+    </record>
+
+    <!-- TAREA MODIFICADA PARA CORRER CADA 1 MINUTO (EN PRODUCCIÓN SERÍAN CADA 5 O 15 MINUTOS) -->
+    <record id="cron_support_ticket_reading_timeout" model="ir.cron">
+        <field name="name">Alerta de lectura excedida (10 min de prueba)</field>
+        <field name="model_id" ref="model_support_ticket"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_check_reading_timeout()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">minutes</field>
+        <field name="numbercall">-1</field>
+    </record>
+</odoo>

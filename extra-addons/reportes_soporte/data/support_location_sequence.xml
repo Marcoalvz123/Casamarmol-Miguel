@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="seq_support_location" model="ir.sequence">
+        <field name="name">Secuencia de Sucursales</field>
+        <field name="code">support.location.sequence</field>
+        <field name="prefix">LOC-</field>
+        <field name="padding">3</field>
+    </record>
+</odoo>

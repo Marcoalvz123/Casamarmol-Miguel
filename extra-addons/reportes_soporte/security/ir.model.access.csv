@@ -1,0 +1,12 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_support_ticket_user,access.support.ticket.user,model_support_ticket,group_support_ticket_user,1,1,1,0
+access_support_ticket_technician,access.support.ticket.technician,model_support_ticket,group_support_ticket_technician,1,1,0,0
+access_support_ticket_manager,access.support.ticket.manager,model_support_ticket,group_support_ticket_manager,1,1,1,1
+access_support_ticket_close_wizard,access.support.ticket.close.wizard,model_support_ticket_close_wizard,base.group_user,1,1,1,0
+access_support_ticket_solution_wizard,access.support.ticket.solution.wizard,model_support_ticket_solution_wizard,base.group_user,1,1,1,1
+access_support_location_user,access.support.location.user,model_support_location,base.group_user,1,0,0,0
+access_support_location_manager,access.support.location.manager,model_support_location,group_support_ticket_manager,1,1,1,1
+access_support_category_user,access.support.category.user,model_support_category,base.group_user,1,0,0,0
+access_support_category_manager,access.support.category.manager,model_support_category,group_support_ticket_manager,1,1,1,1
+access_support_ticket_attachment_user,access.support.ticket.attachment.user,model_support_ticket_attachment,base.group_user,1,1,1,1
+access_support_ticket_attachment_manager,access.support.ticket.attachment.manager,model_support_ticket_attachment,group_support_ticket_manager,1,1,1,1

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="cat_hardware" model="support.category">
+        <field name="name">Hardware / PC</field>
+    </record>
+    <record id="cat_impresoras" model="support.category">
+        <field name="name">Impresoras</field>
+    </record>
+    <record id="cat_redes" model="support.category">
+        <field name="name">Redes / Wi-Fi</field>
+    </record>
+    <record id="cat_camaras" model="support.category">
+        <field name="name">Cámaras CCTV</field>
+    </record>
+    <record id="cat_accesos" model="support.category">
+        <field name="name">Accesos / Claves</field>
+    </record>
+    <record id="cat_otros" model="support.category">
+        <field name="name">Otros</field>
+    </record>
+</odoo>

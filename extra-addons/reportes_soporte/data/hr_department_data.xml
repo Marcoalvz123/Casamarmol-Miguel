@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="dept_decocolor" model="hr.department">
+        <field name="name">Decocolor</field>
+    </record>
+    <record id="dept_casa_marmol" model="hr.department">
+        <field name="name">Casa Mármol</field>
+    </record>
+    <record id="dept_marmol_dipo" model="hr.department">
+        <field name="name">Mármol Dipo</field>
+    </record>
+    <record id="dept_compras" model="hr.department">
+        <field name="name">Compras</field>
+    </record>
+    <record id="dept_finanzas" model="hr.department">
+        <field name="name">Finanzas y Fiscal</field>
+    </record>
+    <record id="dept_rrhh" model="hr.department">
+        <field name="name">Recursos Humanos</field>
+    </record>
+    <record id="dept_admin_operativa" model="hr.department">
+        <field name="name">Administración Operativa</field>
+    </record>
+    <record id="dept_almacen" model="hr.department">
+        <field name="name">Almacén y Despacho</field>
+    </record>
+    <record id="dept_taller" model="hr.department">
+        <field name="name">Taller y Producción</field>
+    </record>
+    <record id="dept_diseno" model="hr.department">
+        <field name="name">Diseño y Call Center</field>
+    </record>
+</odoo>

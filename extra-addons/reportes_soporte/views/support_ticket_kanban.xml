@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_support_ticket_kanban" model="ir.ui.view">
+        <field name="name">support.ticket.kanban</field>
+        <field name="model">support.ticket</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="stage" class="o_kanban_small_column" records_draggable="False">
+                <field name="code"/>
+                <field name="priority"/>
+                <field name="requester_id"/>
+                <field name="category_id"/>
+                <field name="stage"/>
+                <field name="sla_breached"/>
+                <field name="user_id"/>
+                <templates>
+                    <t t-name="kanban-box">
+                        <div t-attf-class="oe_kanban_global_click oe_kanban_card #{record.sla_breached.raw_value ? 'border-danger' : (record.stage.raw_value === 'validation' ? 'border-warning' : 'border-info')}" style="border-width: 2px; border-style: solid;">
+                            <div class="o_kanban_record_top">
+                                <div class="o_kanban_record_headings">
+                                    <strong><field name="code"/></strong>
+                                </div>
+                                <field name="priority" widget="priority"/>
+                            </div>
+                            <div class="o_kanban_record_body">
+                                <div><field name="requester_id"/></div>
+                                <div><field name="category_id"/></div>
+                                <div t-if="record.user_id.raw_value">
+                                    <i class="fa fa-user" title="Técnico"/> <field name="user_id"/>
+                                </div>
+                            </div>
+                            <div t-if="record.sla_breached.raw_value" class="o_kanban_record_bottom text-danger">
+                                <i class="fa fa-exclamation-triangle"/> SLA incumplido
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+</odoo>

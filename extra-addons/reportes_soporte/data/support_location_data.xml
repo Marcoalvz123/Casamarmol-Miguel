@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="support_location_tienda" model="support.location">
+        <field name="name">Tienda I</field>
+        <field name="type">tienda</field>
+        <field name="active" eval="True"/>
+    </record>
+    <record id="support_location_depot" model="support.location">
+        <field name="name">DEPOT I</field>
+        <field name="type">depot</field>
+        <field name="active" eval="True"/>
+    </record>
+</odoo>

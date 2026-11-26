@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_close_wizard_form" model="ir.ui.view">
+        <field name="name">Confirmar Salida</field>
+        <field name="model">support.ticket.close.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Confirmar Salida">
+                <div class="alert alert-warning text-center" role="alert">
+                    <i class="fa fa-exclamation-triangle fa-2x mb-2"/>
+                    <h4>¿Estás seguro de que quieres salir?</h4>
+                    <p>Si sales ahora, perderás todo el progreso que no hayas guardado en este reporte.</p>
+                </div>
+                <footer>
+                    <button string="Sí, perder progreso y salir" name="action_confirm" type="object" class="btn-danger"/>
+                    <button string="No, seguir editando" name="action_cancel" type="object" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,203 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_support_ticket_tree" model="ir.ui.view">
+        <field name="name">support.ticket.tree</field>
+        <field name="model">support.ticket</field>
+        <field name="arch" type="xml">
+            <tree decoration-danger="sla_breached" decoration-success="stage == 'closed'" decoration-warning="stage in ['validation', 'reopened']">
+                <field name="code"/>
+                <field name="requester_id"/>
+                <field name="team_id"/>
+                <field name="category_id"/>
+                <field name="priority" widget="priority" readonly="1"/>
+                <field name="stage" widget="badge"/>
+                <field name="user_id"/>
+                <field name="date_received"/>
+                <field name="sla_breached" invisible="1"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_support_ticket_form" model="ir.ui.view">
+        <field name="name">support.ticket.form</field>
+        <field name="model">support.ticket</field>
+        <field name="arch" type="xml">
+            <form string="Orden de Servicio">
+                <field name="requester_id" invisible="1"/>
+                <field name="user_is_manager" invisible="1"/>
+                <field name="user_is_technician" invisible="1"/>
+                <field name="is_requester" invisible="1"/>
+                <field name="close_type" invisible="1"/>
+                
+                <header>
+                    <button string="Guardar Ticket" class="oe_highlight btn-lg" special="save" invisible="id != False or stage == 'closed'"/>
+                    
+                    <button name="action_manager_reject" type="object" string="Rechazar Ticket" class="btn-danger" groups="reportes_soporte.group_support_ticket_manager" 
+                            invisible="id == False or stage != 'unassigned' or not category_id.is_other"/>
+                    
+                    <button name="action_manager_assign" type="object" string="Asignar Técnico" class="btn-primary" groups="reportes_soporte.group_support_ticket_manager" 
+                            invisible="id == False or stage != 'unassigned' or not category_id.is_other or not user_id"/>
+                    
+                    <button name="action_start_reading" type="object" string="Iniciar Lectura" class="btn-primary" groups="reportes_soporte.group_support_ticket_technician" invisible="stage != 'new' or user_id != uid"/>
+                    <button name="action_finish_diagnosis" type="object" string="Terminar de Diagnosticar" class="btn-success" groups="reportes_soporte.group_support_ticket_technician" invisible="stage != 'in_progress' or user_id != uid"/>
+                    
+                    <button name="action_user_accept" type="object" string="Aceptar Solución" class="btn-success" groups="reportes_soporte.group_support_ticket_user" invisible="stage != 'validation' or not is_requester"/>
+                    <button name="action_user_reject" type="object" string="Rechazar Solución" class="btn-warning" groups="reportes_soporte.group_support_ticket_user" invisible="stage != 'validation' or not is_requester"/>
+                    <button name="action_reopen" type="object" string="Reabrir Ticket" class="btn-primary" groups="reportes_soporte.group_support_ticket_user" invisible="stage != 'closed' or not is_requester or close_type == 'auto_48h'"/>
+                    
+                    <!-- AQUÍ ESTÁ EL CAMBIO: Llama al wizard de confirmación -->
+                    <button name="action_open_close_wizard" type="object" string="Salir" class="btn-secondary"/>
+                    
+                    <field name="stage" widget="statusbar" statusbar_visible="unassigned,new,in_progress,validation,closed" options="{'clickable': False}"/>
+                </header>
+
+                <sheet>
+                    <div class="alert alert-info text-center" role="alert" invisible="stage != 'in_progress' or user_is_technician">
+                        <i class="fa fa-search fa-lg me-2" title="Revisando"/> <strong>El técnico está revisando tu problema.</strong> Pronto tendrás una solución.
+                    </div>
+
+                    <div class="oe_title"><h1><field name="code" readonly="1"/></h1></div>
+                    
+                    <group invisible="is_requester and stage in ['validation', 'reopened', 'closed']">
+                        <group string="Información General">
+                            <field name="requester_id" options="{'no_create': True, 'no_open': True}" readonly="id != False"/>
+                            <field name="team_id" options="{'no_create': True, 'no_open': True}" readonly="id != False"/>
+                            
+                            <!-- Los campos NO tienen required="1" para que no bloqueen el botón de Salir -->
+                            <field name="location_id" readonly="id != False" options="{'no_create': True, 'no_open': True}"/>
+                            <field name="department_id" readonly="id != False" options="{'no_create': True, 'no_open': True}"/>
+                            
+                            <field name="system_id" readonly="id != False" invisible="department_id and not department_id.has_system"/>
+                            
+                            <field name="category_id" 
+                                   readonly="id != False" 
+                                   options="{'no_create': True, 'no_open': True}" 
+                                   domain="['|', ('department_ids', '=', False), ('department_ids', 'in', department_id)]" 
+                                   invisible="system_id != 'otro'" 
+                                   required="system_id == 'otro'"/>
+                            
+                            <field name="priority" readonly="1"/>
+                            <field name="other_reason" invisible="not category_id.is_other" required="category_id.is_other == True" readonly="id != False"/>
+                        </group>
+                        <group string="Asignación y Fechas">
+                            <field name="date_received" readonly="1"/>
+                            <field name="user_id" options="{'no_create': True, 'no_open': True}" readonly="not user_is_manager or stage != 'unassigned'"/>
+                        </group>
+                    </group>
+
+                    <notebook>
+                        <page string="1. Mi Problema" name="problem">
+                            <group string="Descripción de la Incidencia">
+                                <field name="description" nolabel="1" readonly="id != False" placeholder="Describa el problema aquí..."/>
+                            </group>
+                            <group string="Evidencias / Fotos del Problema">
+                                <field name="attachment_ids" nolabel="1" readonly="id != False">
+                                    <kanban class="o_kanban_mobile" records_draggable="False">
+                                        <field name="name"/>
+                                        <field name="file_name"/>
+                                        <field name="is_image"/>
+                                        <templates>
+                                            <t t-name="kanban-box">
+                                                <div class="o_kanban_image" style="width: 100%; height: auto;">
+                                                    <t t-if="record.is_image.raw_value">
+                                                        <img t-att-src="kanban_image('support.ticket.attachment', 'file', record.id.raw_value)" alt="Imagen" style="max-height: 150px; object-fit: cover; border-radius: 8px;"/>
+                                                    </t>
+                                                    <t t-else="">
+                                                        <i class="fa fa-file fa-3x text-muted mt-4" title="Archivo"/>
+                                                    </t>
+                                                </div>
+                                            </t>
+                                        </templates>
+                                    </kanban>
+                                </field>
+                            </group>
+                        </page>
+
+                        <page string="2. Solución del Técnico" name="solution" invisible="stage not in ['validation', 'reopened', 'closed']">
+                            <group string="Detalles de la Solución">
+                                <field name="user_id" readonly="1" string="Técnico que resolvió" options="{'no_open': True}"/>
+                                <field name="solution_type" readonly="1" class="fw-bold"/>
+                                <field name="solution_description" nolabel="1" readonly="1" class="bg-light p-2 rounded"/>
+                            </group>
+                            <group string="Evidencias de la Solución">
+                                <field name="solution_attachment_ids" nolabel="1" readonly="1">
+                                    <kanban class="o_kanban_mobile" records_draggable="False">
+                                        <field name="name"/>
+                                        <field name="file_name"/>
+                                        <field name="is_image"/>
+                                        <templates>
+                                            <t t-name="kanban-box">
+                                                <div class="o_kanban_image" style="width: 100%; height: auto;">
+                                                    <t t-if="record.is_image.raw_value">
+                                                        <img t-att-src="kanban_image('support.ticket.attachment', 'file', record.id.raw_value)" alt="Imagen" style="max-height: 150px; object-fit: cover; border-radius: 8px;"/>
+                                                    </t>
+                                                    <t t-else="">
+                                                        <i class="fa fa-file fa-3x text-muted mt-4" title="Archivo"/>
+                                                    </t>
+                                                </div>
+                                            </t>
+                                        </templates>
+                                    </kanban>
+                                </field>
+                            </group>
+                        </page>
+
+                        <page string="Compromiso SLA" name="sla" invisible="stage not in ['validation', 'reopened', 'closed']" groups="reportes_soporte.group_support_ticket_technician,reportes_soporte.group_support_ticket_manager">
+                            <group>
+                                <group string="Marcas de tiempo">
+                                    <field name="date_received" readonly="1"/>
+                                    <field name="date_start" readonly="1"/>
+                                    <field name="date_solution" readonly="1"/>
+                                    <field name="date_closed" readonly="1"/>
+                                </group>
+                                <group string="Métricas">
+                                    <field name="sla_target_hours" readonly="1"/>
+                                    <field name="resolution_hours" readonly="1" widget="float_time"/>
+                                    <field name="sla_breached" readonly="1"/>
+                                </group>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_support_ticket_search" model="ir.ui.view">
+        <field name="name">support.ticket.search</field>
+        <field name="model">support.ticket</field>
+        <field name="arch" type="xml">
+            <search string="Tickets de soporte">
+                <field name="code"/>
+                <field name="requester_id"/>
+                <field name="user_id"/>
+                <field name="team_id"/>
+                <field name="category_id"/>
+                <filter string="Mis tickets" name="filter_my_tickets" domain="[('requester_id', '=', uid)]"/>
+                <filter string="Asignados a mí" name="filter_assigned_to_me" domain="[('user_id', '=', uid)]"/>
+                <filter string="Abiertos" name="filter_open" domain="[('stage', '!=', 'closed')]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_support_ticket_my" model="ir.actions.act_window">
+        <field name="name">Mis tickets</field>
+        <field name="res_model">support.ticket</field>
+        <field name="view_mode">tree,form</field>
+        <field name="search_view_id" ref="view_support_ticket_search"/>
+        <field name="context">{'search_default_filter_my_tickets': 1}</field>
+    </record>
+
+    <record id="action_support_ticket_all" model="ir.actions.act_window">
+        <field name="name">Todos los tickets</field>
+        <field name="res_model">support.ticket</field>
+        <field name="view_mode">tree,form</field>
+        <field name="search_view_id" ref="view_support_ticket_search"/>
+    </record>
+
+    <menuitem id="menu_reportes_soporte_root" name="Reportes de soporte" sequence="10"/>
+    <menuitem id="menu_reportes_soporte_tickets" name="Mis tickets" parent="menu_reportes_soporte_root" action="action_support_ticket_my" sequence="10"/>
+    <menuitem id="menu_reportes_soporte_all_tickets" name="Todos los tickets" parent="menu_reportes_soporte_root" action="action_support_ticket_all" sequence="20" groups="reportes_soporte.group_support_ticket_technician,reportes_soporte.group_support_ticket_manager"/>
+
+</odoo>
