@@ -1,213 +1,100 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
+    <data>
+        <!-- ========================================== -->
+        <!-- 1. ACCIÓN DEL FILTRO RÁPIDO (WIZARD)       -->
+        <!-- ========================================== -->
+        <record id="action_support_ticket_quick_filter" model="ir.actions.act_window">
+            <field name="name">Filtros Rápidos</field>
+            <field name="res_model">support.ticket.quick.filter</field>
+            <field name="view_mode">form</field>
+            <field name="target">new</field>
+        </record>
 
-    <!-- 1. TICKETS ENTRANTES (Por mes) -->
-    <record id="view_ticket_metric_ingresos" model="ir.ui.view">
-        <field name="name">support.ticket.metric.ingresos</field>
-        <field name="model">support.ticket</field>
-        <field name="arch" type="xml">
-            <graph string="Tickets Ingresados" type="line">
-                <field name="date_received" interval="month"/>
-            </graph>
-        </field>
-    </record>
-    <record id="action_ticket_metric_ingresos" model="ir.actions.act_window">
-        <field name="name">Ingresos por Fecha</field>
-        <field name="res_model">support.ticket</field>
-        <field name="view_mode">graph,pivot</field>
-        <field name="view_id" ref="view_ticket_metric_ingresos"/>
-    </record>
+        <!-- ========================================== -->
+        <!-- 2. GRÁFICO Y ACCIÓN DEL MES ACTUAL         -->
+        <!-- ========================================== -->
+        <record id="view_metric_current_month" model="ir.ui.view">
+            <field name="name">metric.current.month</field>
+            <field name="model">support.ticket</field>
+            <field name="arch" type="xml">
+                <graph string="Estado de Tickets (Mes Actual)" type="bar" sample="1">
+                    <field name="stage"/>
+                </graph>
+            </field>
+        </record>
+        
+        <record id="action_metric_current_month" model="ir.actions.act_window">
+            <field name="name">Tickets del Mes</field>
+            <field name="res_model">support.ticket</field>
+            <field name="view_mode">graph</field>
+            <field name="view_id" ref="view_metric_current_month"/>
+            <field name="domain">[('date_received', '&gt;=', datetime.datetime.now().strftime('%Y-%m-01')), ('date_received', '&lt;=', datetime.datetime.now().strftime('%Y-%m-%d 23:59:59'))]</field>
+        </record>
 
-    <!-- 2. ASIGNADOS VS NO ASIGNADOS -->
-    <record id="view_ticket_metric_asignacion" model="ir.ui.view">
-        <field name="name">support.ticket.metric.asignacion</field>
-        <field name="model">support.ticket</field>
-        <field name="arch" type="xml">
-            <graph string="Estado de Asignación" type="pie">
-                <field name="stage"/>
-            </graph>
-        </field>
-    </record>
-    <record id="action_ticket_metric_asignacion" model="ir.actions.act_window">
-        <field name="name">Asignados vs Sin Asignar</field>
-        <field name="res_model">support.ticket</field>
-        <field name="view_mode">graph,pivot</field>
-        <field name="view_id" ref="view_ticket_metric_asignacion"/>
-    </record>
+        <!-- ========================================== -->
+        <!-- 3. BUSCADOR CON PANEL LATERAL (FILTROS)    -->
+        <!-- ========================================== -->
+        <record id="view_ticket_metric_search" model="ir.ui.view">
+            <field name="name">support.ticket.metric.search</field>
+            <field name="model">support.ticket</field>
+            <field name="arch" type="xml">
+                <search string="Filtros">
+                    <searchpanel>
+                        <field name="stage" icon="fa-tasks" string="Estado"/>
+                        <field name="location_id" icon="fa-building" string="Sucursal"/>
+                        <field name="department_id" icon="fa-users" string="Departamento"/>
+                        <field name="category_id" icon="fa-tags" string="Categoría"/>
+                        <field name="system_id" icon="fa-laptop" string="Sistema"/>
+                    </searchpanel>
+                    <field name="code"/>
+                    <field name="requester_id"/>
+                    <field name="user_id"/>
+                    <filter string="Mis tickets" name="filter_my_tickets" domain="[('requester_id', '=', uid)]"/>
+                    <filter string="Abiertos" name="filter_open" domain="[('stage', '!=', 'closed')]"/>
+                    <group expand="0" string="Agrupar por">
+                        <filter string="Estado" name="group_stage" context="{'group_by': 'stage'}"/>
+                        <filter string="Técnico" name="group_user" context="{'group_by': 'user_id'}"/>
+                        <filter string="Categoría" name="group_category" context="{'group_by': 'category_id'}"/>
+                        <filter string="Sistema" name="group_system" context="{'group_by': 'system_id'}"/>
+                    </group>
+                </search>
+            </field>
+        </record>
 
-    <!-- 3. TICKETS POR TÉCNICO -->
-    <record id="view_ticket_metric_tecnico" model="ir.ui.view">
-        <field name="name">support.ticket.metric.tecnico</field>
-        <field name="model">support.ticket</field>
-        <field name="arch" type="xml">
-            <graph string="Tickets por Técnico" type="bar">
-                <field name="user_id"/>
-            </graph>
-        </field>
-    </record>
-    <record id="action_ticket_metric_tecnico" model="ir.actions.act_window">
-        <field name="name">Tickets por Técnico</field>
-        <field name="res_model">support.ticket</field>
-        <field name="view_mode">graph,pivot</field>
-        <field name="view_id" ref="view_ticket_metric_tecnico"/>
-    </record>
+        <!-- ========================================== -->
+        <!-- 4. TABLA INFERIOR (PERMITE CREAR)          -->
+        <!-- ========================================== -->
+        <record id="view_metric_list_with_filter" model="ir.ui.view">
+            <field name="name">metric.list.with.filter</field>
+            <field name="model">support.ticket</field>
+            <field name="arch" type="xml">
+                <tree decoration-danger="sla_breached" decoration-success="stage == 'closed'" decoration-warning="stage in ['validation', 'reopened']">
+                    <field name="sla_breached" column_invisible="1"/>
+                    <field name="code"/>
+                    <field name="requester_id"/>
+                    <field name="category_id"/>
+                    <field name="location_id"/>
+                    <field name="department_id"/>
+                    <field name="stage" widget="badge"/>
+                    <field name="user_id"/>
+                    <field name="date_received"/>
+                </tree>
+            </field>
+        </record>
+        
+        <!-- ========================================== -->
+        <!-- 5. DASHBOARD PERSONALIZADO (OWL + JS)      -->
+        <!-- ========================================== -->
+        <record id="action_support_ticket_dashboard_owl" model="ir.actions.client">
+            <field name="name">Panel Comparativo de Movimientos</field>
+            <field name="tag">support_ticket_dashboard_client</field>
+        </record>
 
-    <!-- 4. TICKETS POR CATEGORÍA -->
-    <record id="view_ticket_metric_categoria" model="ir.ui.view">
-        <field name="name">support.ticket.metric.categoria</field>
-        <field name="model">support.ticket</field>
-        <field name="arch" type="xml">
-            <graph string="Tickets por Categoría" type="pie">
-                <field name="category_id"/>
-            </graph>
-        </field>
-    </record>
-    <record id="action_ticket_metric_categoria" model="ir.actions.act_window">
-        <field name="name">Tickets por Categoría</field>
-        <field name="res_model">support.ticket</field>
-        <field name="view_mode">graph,pivot</field>
-        <field name="view_id" ref="view_ticket_metric_categoria"/>
-    </record>
-
-    <!-- 5. TICKETS POR SUCURSAL -->
-    <record id="view_ticket_metric_sucursal" model="ir.ui.view">
-        <field name="name">support.ticket.metric.sucursal</field>
-        <field name="model">support.ticket</field>
-        <field name="arch" type="xml">
-            <graph string="Tickets por Sucursal" type="bar">
-                <field name="location_id"/>
-            </graph>
-        </field>
-    </record>
-    <record id="action_ticket_metric_sucursal" model="ir.actions.act_window">
-        <field name="name">Tickets por Sucursal</field>
-        <field name="res_model">support.ticket</field>
-        <field name="view_mode">graph,pivot</field>
-        <field name="view_id" ref="view_ticket_metric_sucursal"/>
-    </record>
-
-    <!-- 6. TICKETS POR DEPARTAMENTO -->
-    <record id="view_ticket_metric_departamento" model="ir.ui.view">
-        <field name="name">support.ticket.metric.departamento</field>
-        <field name="model">support.ticket</field>
-        <field name="arch" type="xml">
-            <graph string="Tickets por Departamento" type="pie">
-                <field name="department_id"/>
-            </graph>
-        </field>
-    </record>
-    <record id="action_ticket_metric_departamento" model="ir.actions.act_window">
-        <field name="name">Tickets por Departamento</field>
-        <field name="res_model">support.ticket</field>
-        <field name="view_mode">graph,pivot</field>
-        <field name="view_id" ref="view_ticket_metric_departamento"/>
-    </record>
-
-    <!-- 7. TICKETS POR EQUIPO DE VENTAS -->
-    <record id="view_ticket_metric_equipo" model="ir.ui.view">
-        <field name="name">support.ticket.metric.equipo</field>
-        <field name="model">support.ticket</field>
-        <field name="arch" type="xml">
-            <graph string="Tickets por Equipo de Ventas" type="pie">
-                <field name="team_id"/>
-            </graph>
-        </field>
-    </record>
-    <record id="action_ticket_metric_equipo" model="ir.actions.act_window">
-        <field name="name">Tickets por Equipo</field>
-        <field name="res_model">support.ticket</field>
-        <field name="view_mode">graph,pivot</field>
-        <field name="view_id" ref="view_ticket_metric_equipo"/>
-    </record>
-
-    <!-- 8. TICKETS POR SISTEMA -->
-    <record id="view_ticket_metric_sistema" model="ir.ui.view">
-        <field name="name">support.ticket.metric.sistema</field>
-        <field name="model">support.ticket</field>
-        <field name="arch" type="xml">
-            <graph string="Tickets por Sistema" type="pie">
-                <field name="system_id"/>
-            </graph>
-        </field>
-    </record>
-    <record id="action_ticket_metric_sistema" model="ir.actions.act_window">
-        <field name="name">Tickets por Sistema</field>
-        <field name="res_model">support.ticket</field>
-        <field name="view_mode">graph,pivot</field>
-        <field name="view_id" ref="view_ticket_metric_sistema"/>
-    </record>
-
-    <!-- 9. PORCENTAJE DE IMÁGENES -->
-    <record id="view_ticket_metric_imagenes" model="ir.ui.view">
-        <field name="name">support.ticket.metric.imagenes</field>
-        <field name="model">support.ticket</field>
-        <field name="arch" type="xml">
-            <graph string="Tickets con Imágenes" type="pie">
-                <field name="has_attachments"/>
-            </graph>
-        </field>
-    </record>
-    <record id="action_ticket_metric_imagenes" model="ir.actions.act_window">
-        <field name="name">Porcentaje con Imágenes</field>
-        <field name="res_model">support.ticket</field>
-        <field name="view_mode">graph,pivot</field>
-        <field name="view_id" ref="view_ticket_metric_imagenes"/>
-    </record>
-
-    <!-- 10. TICKETS RECHAZADOS -->
-    <record id="view_ticket_metric_rechazados" model="ir.ui.view">
-        <field name="name">support.ticket.metric.rechazados</field>
-        <field name="model">support.ticket</field>
-        <field name="arch" type="xml">
-            <graph string="Tickets Rechazados" type="bar">
-                <field name="requester_id"/>
-            </graph>
-        </field>
-    </record>
-    <record id="action_ticket_metric_rechazados" model="ir.actions.act_window">
-        <field name="name">Tickets Rechazados</field>
-        <field name="res_model">support.ticket</field>
-        <field name="view_mode">graph,pivot</field>
-        <field name="view_id" ref="view_ticket_metric_rechazados"/>
-        <field name="domain">[('stage', '=', 'reopened')]</field>
-    </record>
-
-    <!-- ======================================================= -->
-    <!-- EL DASHBOARD UNIFICADO (TABLERO)                        -->
-    <!-- ======================================================= -->
-    <record id="view_support_ticket_dashboard_board" model="ir.ui.view">
-        <field name="name">support.ticket.dashboard.board</field>
-        <field name="model">board.board</field>
-        <field name="arch" type="xml">
-            <form string="Dashboard de Soporte">
-                <board style="2-1">
-                    <column>
-                        <action name="%(action_ticket_metric_ingresos)d" string="Ingresos por Fecha" height="300"/>
-                        <action name="%(action_ticket_metric_tecnico)d" string="Tickets por Técnico" height="300"/>
-                        <action name="%(action_ticket_metric_categoria)d" string="Tickets por Categoría" height="300"/>
-                        <action name="%(action_ticket_metric_equipo)d" string="Tickets por Equipo de Ventas" height="300"/>
-                        <action name="%(action_ticket_metric_imagenes)d" string="Tickets con Imágenes" height="300"/>
-                    </column>
-                    <column>
-                        <action name="%(action_ticket_metric_asignacion)d" string="Asignados vs Sin Asignar" height="300"/>
-                        <action name="%(action_ticket_metric_rechazados)d" string="Tickets Rechazados" height="300"/>
-                        <action name="%(action_ticket_metric_departamento)d" string="Tickets por Departamento" height="300"/>
-                        <action name="%(action_ticket_metric_sucursal)d" string="Tickets por Sucursal" height="300"/>
-                        <action name="%(action_ticket_metric_sistema)d" string="Tickets por Sistema" height="300"/>
-                    </column>
-                </board>
-            </form>
-        </field>
-    </record>
-
-    <record id="action_support_ticket_dashboard" model="ir.actions.act_window">
-        <field name="name">Dashboard</field>
-        <field name="res_model">board.board</field>
-        <field name="view_mode">form</field>
-        <field name="view_id" ref="view_support_ticket_dashboard_board"/>
-    </record>
-
-    <!-- MENÚ PRINCIPAL: Abre el Dashboard directamente -->
-    <menuitem id="menu_support_metrics_root" name="Métricas" parent="menu_reportes_soporte_root" action="action_support_ticket_dashboard" sequence="15" groups="reportes_soporte.group_support_ticket_manager"/>
-
+        <!-- ========================================== -->
+        <!-- 6. MENÚS                                   -->
+        <!-- ========================================== -->
+        <menuitem id="menu_support_metrics_root" name="Métricas" parent="menu_reportes_soporte_root" sequence="15" groups="reportes_soporte.group_support_ticket_manager"/>
+        <menuitem id="menu_support_dashboard_owl" name="Panel Comparativo de Movimientos" parent="menu_support_metrics_root" action="action_support_ticket_dashboard_owl" sequence="5"/>
+    </data>
 </odoo>

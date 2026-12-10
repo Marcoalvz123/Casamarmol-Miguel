@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_support_ticket_quick_filter_form" model="ir.ui.view">
+        <field name="name">support.ticket.quick.filter.form</field>
+        <field name="model">support.ticket.quick.filter</field>
+        <field name="arch" type="xml">
+            <form string="Filtro Rápido de Tickets">
+                <div class="alert alert-info text-center" role="alert">
+                    Seleccione los criterios para filtrar la tabla de tickets.
+                </div>
+                <group>
+                    <group string="Ubicación y Asignación">
+                        <field name="location_id" options="{'no_create': True}"/>
+                        <field name="department_id" options="{'no_create': True}"/>
+                        <field name="user_id" options="{'no_create': True}"/>
+                    </group>
+                    <group string="Fechas y Estado">
+                        <field name="date_from"/>
+                        <field name="date_to"/>
+                        <field name="stage"/>
+                    </group>
+                </group>
+                <footer>
+                    <button name="action_apply_filter" string="Aplicar Filtros" type="object" class="btn-primary"/>
+                    <button string="Cancelar" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

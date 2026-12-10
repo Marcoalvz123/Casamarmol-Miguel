@@ -14,7 +14,8 @@
                 <field name="stage" widget="badge"/>
                 <field name="user_id"/>
                 <field name="date_received"/>
-                <field name="sla_breached" invisible="1"/>
+                <!-- AQUÍ ESTÁ EL ARREGLO: column_invisible oculta el encabezado por completo -->
+                <field name="sla_breached" column_invisible="1"/>
             </tree>
         </field>
     </record>
@@ -29,25 +30,24 @@
                 <field name="user_is_technician" invisible="1"/>
                 <field name="is_requester" invisible="1"/>
                 <field name="close_type" invisible="1"/>
+                <field name="sla_breached" invisible="1"/>
                 
                 <header>
+                    <div class="alert alert-danger mb-0 py-1 px-3" role="alert" invisible="not sla_breached" style="font-size: 0.9em; text-align: center;">
+                        <i class="fa fa-exclamation-triangle me-1"/> ¡Atención! Este ticket ha superado el tiempo límite del SLA.
+                    </div>
+
                     <button string="Guardar Ticket" class="oe_highlight btn-lg" special="save" invisible="id != False or stage == 'closed'"/>
                     
-                    <button name="action_manager_reject" type="object" string="Rechazar Ticket" class="btn-danger" groups="reportes_soporte.group_support_ticket_manager" 
-                            invisible="id == False or stage != 'unassigned' or not category_id.is_other"/>
+                    <button name="action_manager_close" type="object" string="Cerrar Ticket" class="btn-danger" groups="reportes_soporte.group_support_ticket_manager" invisible="id == False or stage == 'closed'"/>
                     
-                    <button name="action_manager_assign" type="object" string="Asignar Técnico" class="btn-primary" groups="reportes_soporte.group_support_ticket_manager" 
-                            invisible="id == False or stage != 'unassigned' or not category_id.is_other or not user_id"/>
-                    
+                    <button name="action_manager_reject" type="object" string="Rechazar Ticket" class="btn-danger" groups="reportes_soporte.group_support_ticket_manager" invisible="id == False or stage != 'unassigned' or not category_id.is_other"/>
+                    <button name="action_manager_assign" type="object" string="Asignar Técnico" class="btn-primary" groups="reportes_soporte.group_support_ticket_manager" invisible="id == False or stage != 'unassigned' or not category_id.is_other or not user_id"/>
                     <button name="action_start_reading" type="object" string="Iniciar Lectura" class="btn-primary" groups="reportes_soporte.group_support_ticket_technician" invisible="stage != 'new' or user_id != uid"/>
                     <button name="action_finish_diagnosis" type="object" string="Terminar de Diagnosticar" class="btn-success" groups="reportes_soporte.group_support_ticket_technician" invisible="stage != 'in_progress' or user_id != uid"/>
-                    
                     <button name="action_user_accept" type="object" string="Aceptar Solución" class="btn-success" groups="reportes_soporte.group_support_ticket_user" invisible="stage != 'validation' or not is_requester"/>
                     <button name="action_user_reject" type="object" string="Rechazar Solución" class="btn-warning" groups="reportes_soporte.group_support_ticket_user" invisible="stage != 'validation' or not is_requester"/>
                     <button name="action_reopen" type="object" string="Reabrir Ticket" class="btn-primary" groups="reportes_soporte.group_support_ticket_user" invisible="stage != 'closed' or not is_requester or close_type == 'auto_48h'"/>
-                    
-                    <!-- AQUÍ ESTÁ EL CAMBIO: Llama al wizard de confirmación -->
-                    <button name="action_open_close_wizard" type="object" string="Salir" class="btn-secondary"/>
                     
                     <field name="stage" widget="statusbar" statusbar_visible="unassigned,new,in_progress,validation,closed" options="{'clickable': False}"/>
                 </header>
@@ -64,18 +64,12 @@
                             <field name="requester_id" options="{'no_create': True, 'no_open': True}" readonly="id != False"/>
                             <field name="team_id" options="{'no_create': True, 'no_open': True}" readonly="id != False"/>
                             
-                            <!-- Los campos NO tienen required="1" para que no bloqueen el botón de Salir -->
-                            <field name="location_id" readonly="id != False" options="{'no_create': True, 'no_open': True}"/>
-                            <field name="department_id" readonly="id != False" options="{'no_create': True, 'no_open': True}"/>
+                            <field name="location_id" readonly="id != False" options="{'no_create': True, 'no_open': True}" required="1"/>
+                            <field name="department_id" readonly="id != False" options="{'no_create': True, 'no_open': True}" required="1"/>
                             
                             <field name="system_id" readonly="id != False" invisible="department_id and not department_id.has_system"/>
                             
-                            <field name="category_id" 
-                                   readonly="id != False" 
-                                   options="{'no_create': True, 'no_open': True}" 
-                                   domain="['|', ('department_ids', '=', False), ('department_ids', 'in', department_id)]" 
-                                   invisible="system_id != 'otro'" 
-                                   required="system_id == 'otro'"/>
+                            <field name="category_id" readonly="id != False" options="{'no_create': True, 'no_open': True}" domain="['|', ('department_ids', '=', False), ('department_ids', 'in', department_id)]" invisible="system_id != 'otro'" required="1"/>
                             
                             <field name="priority" readonly="1"/>
                             <field name="other_reason" invisible="not category_id.is_other" required="category_id.is_other == True" readonly="id != False"/>
@@ -89,7 +83,7 @@
                     <notebook>
                         <page string="1. Mi Problema" name="problem">
                             <group string="Descripción de la Incidencia">
-                                <field name="description" nolabel="1" readonly="id != False" placeholder="Describa el problema aquí..."/>
+                                <field name="description" nolabel="1" readonly="id != False" placeholder="Describa el problema detalladamente aquí..." required="1"/>
                             </group>
                             <group string="Evidencias / Fotos del Problema">
                                 <field name="attachment_ids" nolabel="1" readonly="id != False">

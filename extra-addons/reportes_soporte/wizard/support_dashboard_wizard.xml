@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_support_dashboard_wizard_form" model="ir.ui.view">
+        <field name="name">support.dashboard.wizard.form</field>
+        <field name="model">support.dashboard.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Dashboard de Métricas">
+                <div class="container mt-4">
+                    <div class="text-center mb-5">
+                        <h1 class="text-primary"><strong>Panel de Control de Soporte</strong></h1>
+                        <p class="text-muted fs-5">Selecciona una opción para visualizar los gráficos interactivos.</p>
+                    </div>
+                    
+                    <!-- SECCIÓN DE FECHAS -->
+                    <h4 class="mb-3 text-secondary border-bottom pb-2">📅 Evolución en el Tiempo</h4>
+                    <div class="row mb-5">
+                        <div class="col-md-3 mb-3">
+                            <button name="action_view_dias" type="object" string="Por Día" class="btn btn-outline-primary btn-lg w-100 py-4 shadow-sm" style="font-weight: bold;"/>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <button name="action_view_semanas" type="object" string="Por Semana" class="btn btn-outline-primary btn-lg w-100 py-4 shadow-sm" style="font-weight: bold;"/>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <button name="action_view_meses" type="object" string="Por Mes" class="btn btn-primary btn-lg w-100 py-4 shadow-sm" style="font-weight: bold;"/>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <button name="action_view_anios" type="object" string="Por Año" class="btn btn-outline-primary btn-lg w-100 py-4 shadow-sm" style="font-weight: bold;"/>
+                        </div>
+                    </div>
+
+                    <!-- SECCIÓN DE DISTRIBUCIÓN -->
+                    <h4 class="mb-3 text-secondary border-bottom pb-2">📊 Distribución y Rendimiento</h4>
+                    <div class="row mb-4">
+                        <div class="col-md-3 mb-3">
+                            <button name="action_view_sucursal" type="object" string="Sucursales" class="btn btn-success btn-lg w-100 py-4 shadow-sm" style="font-weight: bold;"/>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <button name="action_view_depto" type="object" string="Departamentos" class="btn btn-outline-success btn-lg w-100 py-4 shadow-sm" style="font-weight: bold;"/>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <button name="action_view_tecnico" type="object" string="Técnicos" class="btn btn-info btn-lg w-100 py-4 shadow-sm" style="font-weight: bold;"/>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <button name="action_view_sla" type="object" string="Cumplimiento SLA" class="btn btn-warning btn-lg w-100 py-4 shadow-sm" style="font-weight: bold;"/>
+                        </div>
+                    </div>
+                </div>
+                <footer>
+                    <button string="Cerrar Ventana" class="btn-secondary btn-lg" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

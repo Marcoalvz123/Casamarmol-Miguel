@@ -7,18 +7,18 @@ class SupportTicketCloseWizard(models.TransientModel):
     ticket_id = fields.Many2one('support.ticket', string='Ticket')
 
     def action_confirm(self):
-        # Si el ticket se acaba de crear a la fuerza al hacer clic en Salir, lo eliminamos.
-        if self.ticket_id:
-            self.ticket_id.unlink()
-            
-        # Volvemos a la lista de tickets
+        # Retornamos la acción para ir a la lista de "Mis tickets"
+        # Al tener target='main', se cerrará la ventana del wizard, se cerrará el ticket
+        # y se abrirá la vista de lista en el panel principal.
         return {
             'type': 'ir.actions.act_window',
+            'name': 'Mis tickets',
             'res_model': 'support.ticket',
             'view_mode': 'tree,form',
             'target': 'main',
+            'domain': [('requester_id', '=', self.env.user.id)]
         }
 
     def action_cancel(self):
-        # Si el usuario cancela, solo cerramos el wizard y lo dejamos seguir editando
+        # Si el usuario decide seguir editando, solo cerramos el wizard y lo dejamos en el ticket
         return {'type': 'ir.actions.act_window_close'}

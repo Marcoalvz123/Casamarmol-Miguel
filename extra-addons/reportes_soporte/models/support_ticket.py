@@ -33,8 +33,9 @@ class SupportTicket(models.Model):
     code = fields.Char(string='Código', readonly=True, copy=False, default='Nuevo')
     requester_id = fields.Many2one('res.users', string='Solicitante', required=True, default=lambda self: self.env.user, tracking=True)
     
-    department_id = fields.Many2one('hr.department', string='Departamento', tracking=True, default=lambda self: self.env.user.department_id)
-    location_id = fields.Many2one('support.location', string='Sucursal', tracking=True)
+    # VALIDACIONES REQUIRED=True
+    department_id = fields.Many2one('hr.department', string='Departamento', tracking=True, default=lambda self: self.env.user.department_id, required=True)
+    location_id = fields.Many2one('support.location', string='Sucursal', tracking=True, required=True)
     team_id = fields.Many2one('crm.team', string='Equipo de Ventas', tracking=True, default=lambda self: self.env.user.sale_team_id)
     
     system_id = fields.Selection([
@@ -43,7 +44,8 @@ class SupportTicket(models.Model):
         ('otro', 'Otro'),
     ], string='Sistema Afectado', default='odoo', tracking=True)
     
-    category_id = fields.Many2one('support.category', string='Categoría', tracking=True)
+    # VALIDACIÓN REQUIRED=True
+    category_id = fields.Many2one('support.category', string='Categoría', tracking=True, required=True)
     
     priority = fields.Selection([
         ('0', 'Baja'), ('1', 'Media'), ('2', 'Alta'), ('3', 'Crítica')
@@ -59,7 +61,9 @@ class SupportTicket(models.Model):
     ], string='Estado', default='unassigned', required=True, tracking=True)
     
     user_id = fields.Many2one('res.users', string='Responsable / Técnico', tracking=True)
-    description = fields.Text(string='Descripción de la Incidencia')
+    
+    # VALIDACIÓN REQUIRED=True
+    description = fields.Text(string='Descripción de la Incidencia', required=True)
     other_reason = fields.Text(string='Detalle del motivo', tracking=True)
     
     date_received = fields.Datetime(string='Fecha/Hora de Recepción', default=fields.Datetime.now, readonly=True)
@@ -68,7 +72,12 @@ class SupportTicket(models.Model):
     date_closed = fields.Datetime(string='Cierre Definitivo', readonly=True, copy=False)
     sla_target_hours = fields.Float(string='Objetivo SLA (h)', default=6.0)
     resolution_hours = fields.Float(string='Horas de Resolución', compute='_compute_resolution_hours', store=True)
+    
     sla_breached = fields.Boolean(string='SLA Incumplido', compute='_compute_sla_breached', store=True)
+    sla_status = fields.Selection([
+        ('cumplido', 'Cumplido'),
+        ('incumplido', 'Incumplido')
+    ], string="Estado SLA", compute="_compute_sla_status", store=True)
     
     reminder_sent = fields.Boolean(string='Recordatorio Enviado', default=False)
     timeout_reminder_sent = fields.Boolean(string='Alerta de Tiempo de Lectura Enviada', default=False)
@@ -126,15 +135,6 @@ class SupportTicket(models.Model):
             if not self.category_id.is_other:
                 self.other_reason = False
 
-    # VALIDACIÓN EN PYTHON
-    @api.constrains('location_id', 'department_id')
-    def _check_required_fields(self):
-        for rec in self:
-            if not rec.location_id:
-                raise UserError('La Sucursal es obligatoria para guardar el ticket.')
-            if not rec.department_id:
-                raise UserError('El Departamento es obligatorio para guardar el ticket.')
-
     @api.depends('date_received', 'date_closed')
     def _compute_resolution_hours(self):
         for rec in self:
@@ -144,10 +144,21 @@ class SupportTicket(models.Model):
             else:
                 rec.resolution_hours = 0.0
 
-    @api.depends('resolution_hours', 'sla_target_hours')
+    @api.depends('date_received', 'date_closed', 'sla_target_hours')
     def _compute_sla_breached(self):
+        now = fields.Datetime.now()
         for rec in self:
-            rec.sla_breached = (rec.resolution_hours > rec.sla_target_hours) if rec.sla_target_hours else False
+            if not rec.date_received or not rec.sla_target_hours:
+                rec.sla_breached = False
+                continue
+            end_time = rec.date_closed or now
+            hours = (end_time - rec.date_received).total_seconds() / 3600.0
+            rec.sla_breached = hours > rec.sla_target_hours
+
+    @api.depends('sla_breached')
+    def _compute_sla_status(self):
+        for rec in self:
+            rec.sla_status = 'incumplido' if rec.sla_breached else 'cumplido'
 
     @api.depends('attachment_ids', 'solution_attachment_ids')
     def _compute_attachment_count(self):
@@ -197,16 +208,6 @@ class SupportTicket(models.Model):
         if least_busy_tech:
             self.write({'user_id': least_busy_tech.id, 'stage': 'new'})
 
-    def action_open_close_wizard(self):
-        return {
-            'name': 'Confirmar Salida', 
-            'type': 'ir.actions.act_window', 
-            'res_model': 'support.ticket.close.wizard', 
-            'view_mode': 'form', 
-            'target': 'new',
-            'context': {'default_ticket_id': self.id}
-        }
-
     def action_manager_assign(self):
         for rec in self:
             if not rec.user_id:
@@ -219,6 +220,12 @@ class SupportTicket(models.Model):
         for rec in self:
             rec.write({'stage': 'closed', 'close_type': 'manual', 'date_closed': fields.Datetime.now()})
             rec.message_post(body='El Responsable ha rechazado el ticket y lo ha cerrado sin asignar técnico.')
+        return True
+
+    def action_manager_close(self):
+        for rec in self:
+            rec.write({'stage': 'closed', 'close_type': 'manual', 'date_closed': fields.Datetime.now()})
+            rec.message_post(body='El Responsable ha cerrado el ticket manualmente.')
         return True
 
     def action_start_reading(self):
@@ -239,18 +246,29 @@ class SupportTicket(models.Model):
         }
 
     def action_user_accept(self):
-        self.write({'stage': 'closed', 'close_type': 'manual', 'date_closed': fields.Datetime.now()})
-        self.message_post(body='El usuario aceptó la solución. Ticket cerrado.')
+        for rec in self:
+            if rec.requester_id != self.env.user and not self.env.user.has_group('reportes_soporte.group_support_ticket_manager'):
+                raise UserError('Solo el solicitante o un responsable pueden aceptar la solución.')
+            rec.write({'stage': 'closed', 'close_type': 'manual', 'date_closed': fields.Datetime.now()})
+            rec.message_post(body='El usuario aceptó la solución. Ticket cerrado.')
         return True
 
     def action_user_reject(self):
-        self.write({'stage': 'reopened', 'date_solution': False, 'reminder_sent': False})
-        self.message_post(body='El usuario rechazó la solución. Ticket reabierto.')
+        for rec in self:
+            if rec.requester_id != self.env.user and not self.env.user.has_group('reportes_soporte.group_support_ticket_manager'):
+                raise UserError('Solo el solicitante o un responsable pueden rechazar la solución.')
+            rec.write({'stage': 'reopened', 'date_solution': False, 'reminder_sent': False})
+            rec.message_post(body='El usuario rechazó la solución. Ticket reabierto.')
         return True
 
     def action_reopen(self):
-        self.write({'stage': 'new', 'date_closed': False, 'close_type': False})
-        self.message_post(body='El usuario ha reabierto el ticket. Vuelve a estado Nuevo.')
+        for rec in self:
+            if rec.requester_id != self.env.user and not self.env.user.has_group('reportes_soporte.group_support_ticket_manager'):
+                raise UserError('Solo el solicitante o un responsable pueden reabrir el ticket.')
+            new_stage = 'unassigned' if rec.category_id.is_other else 'new'
+            rec.write({'stage': new_stage, 'date_closed': False, 'close_type': False})
+            mensaje = 'El usuario ha reabierto el ticket. Vuelve a estado ' + ('Sin Asignar' if new_stage == 'unassigned' else 'Nuevo')
+            rec.message_post(body=mensaje)
         return True
 
     @api.model
@@ -271,13 +289,14 @@ class SupportTicket(models.Model):
         for ticket in tickets:
             try:
                 ticket.write({'stage': 'closed', 'close_type': 'auto_48h', 'date_closed': fields.Datetime.now()})
-                ticket.message_post(body="🔒 <strong>Cierre automático:</strong> El ticket se ha cerrado tras 48 horas sin respuesta. Si el problema persiste, debe crear un nuevo ticket.")
+                ticket.message_post(body="🔒 <strong>Cierre automático:</strong> El ticket se ha cerrado tras 48 horas sin respuesta.")
             except Exception as e:
                 _logger.error(f"Error cerrando automáticamente el ticket {ticket.code}: {e}")
 
     @api.model
     def _cron_check_reading_timeout(self):
-        limit_time = fields.Datetime.now() - timedelta(minutes=10) 
+        # CAMBIO: Ahora evalúa 90 minutos (1.5 horas)
+        limit_time = fields.Datetime.now() - timedelta(minutes=90) 
         tickets = self.search([
             ('stage', '=', 'in_progress'),
             ('date_start', '<=', limit_time),
@@ -286,15 +305,23 @@ class SupportTicket(models.Model):
         for ticket in tickets:
             try:
                 if ticket.user_id:
+                    # 1. Alerta en el chatter
                     ticket.message_post(
-                        body=f"⚠️ <strong>Alerta de Tiempo:</strong> Hola {ticket.user_id.name}, han pasado más de 10 minutos desde que iniciaste la lectura de este ticket. Por favor, termina el diagnóstico lo antes posible.",
+                        body=f"⚠️ <strong>Alerta de Tiempo:</strong> Hola {ticket.user_id.name}, han pasado más de 1 hora y media desde que iniciaste la lectura de este ticket. Por favor, termina el diagnóstico.",
                         partner_ids=[ticket.user_id.partner_id.id]
                     )
+                    # 2. Actividad
                     ticket.activity_schedule(
                         'mail.mail_activity_data_todo',
                         user_id=ticket.user_id.id,
-                        note="¡Atención! El tiempo de diagnóstico de este ticket ha superado 10 minutos. Termina la lectura."
+                        note="¡Atención! El tiempo de diagnóstico ha superado 1.5 horas. Termina la lectura."
                     )
+                    # 3. Registro para el manager
+                    self.env['support.technician.delay'].create({
+                        'technician_id': ticket.user_id.id,
+                        'ticket_id': ticket.id,
+                        'delay_reason': 'Exceso de tiempo en lectura/diagnóstico (más de 1.5h)'
+                    })
                     ticket.timeout_reminder_sent = True
             except Exception as e:
                 _logger.error(f"Error enviando alerta de tiempo al ticket {ticket.code}: {e}")

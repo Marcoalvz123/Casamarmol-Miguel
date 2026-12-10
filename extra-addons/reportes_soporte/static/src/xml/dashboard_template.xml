@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="reportes_soporte.DashboardTemplate">
+        <div class="o_support_dashboard p-3" style="background-color: #f9f9f9; min-height: 100vh;">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2 class="text-primary">Panel Comparativo de Movimientos</h2>
+                <div>
+                    <button class="btn btn-outline-secondary shadow-sm me-2" t-on-click="exportToCsv">
+                        <i class="fa fa-download me-2"/> Exportar CSV
+                    </button>
+                    <button class="btn btn-primary shadow-sm" t-on-click="loadData">
+                        <i class="fa fa-refresh me-2"/> Actualizar Datos
+                    </button>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-3">
+                    <div class="card shadow-sm p-3 mb-3 border-0">
+                        <h5 class="border-bottom pb-2 mb-3">Filtros de Búsqueda</h5>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Desde</label>
+                            <input type="date" class="form-control" t-model="state.filters.date_from" t-on-change="loadData"/>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Hasta</label>
+                            <input type="date" class="form-control" t-model="state.filters.date_to" t-on-change="loadData"/>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Sucursal</label>
+                            <select class="form-select" t-model="state.filters.location_id" t-on-change="loadData">
+                                <option value="">Todas las sucursales</option>
+                                <t t-foreach="state.locations" t-as="loc" t-key="loc.id">
+                                    <option t-att-value="loc.id"><t t-esc="loc.name"/></option>
+                                </t>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Categoría</label>
+                            <select class="form-select" t-model="state.filters.category_id" t-on-change="loadData">
+                                <option value="">Todas las categorías</option>
+                                <t t-foreach="state.categories" t-as="cat" t-key="cat.id">
+                                    <option t-att-value="cat.id"><t t-esc="cat.name"/></option>
+                                </t>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Estado del Ticket</label>
+                            <select class="form-select" t-model="state.filters.stage" t-on-change="loadData">
+                                <option value="">Todos los estados</option>
+                                <option value="unassigned">Sin Asignar</option>
+                                <option value="new">Nuevo</option>
+                                <option value="in_progress">En Proceso</option>
+                                <option value="validation">Validación</option>
+                                <option value="reopened">Reabierto</option>
+                                <option value="closed">Cerrado</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-9">
+                    <div class="row mb-4">
+                        <!-- KPI: Total -->
+                        <div class="col-md-3">
+                            <div class="card text-white bg-primary p-3 shadow-sm border-0" style="border-radius: 10px;">
+                                <h6 class="text-uppercase">Total Tickets</h6>
+                                <h2 class="mb-0 fw-bold"><t t-esc="state.kpis.total"/></h2>
+                                <!-- AQUÍ ESTÁ EL ARREGLO: Se usan &gt;= y &lt;= -->
+                                <t t-if="state.changes.total &gt;= 0">
+                                    <small class="fw-bold"><i class="fa fa-arrow-up"/> <t t-esc="state.changes.total"/>% vs ant.</small>
+                                </t>
+                                <t t-else="">
+                                    <small class="fw-bold"><i class="fa fa-arrow-down"/> <t t-esc="state.changes.total"/>% vs ant.</small>
+                                </t>
+                            </div>
+                        </div>
+                        <!-- KPI: Abiertos -->
+                        <div class="col-md-3">
+                            <div class="card text-white bg-warning p-3 shadow-sm border-0" style="border-radius: 10px;">
+                                <h6 class="text-uppercase">Abiertos</h6>
+                                <h2 class="mb-0 fw-bold"><t t-esc="state.kpis.open"/></h2>
+                                <t t-if="state.changes.open &gt;= 0">
+                                    <small class="fw-bold"><i class="fa fa-arrow-up"/> <t t-esc="state.changes.open"/>% vs ant.</small>
+                                </t>
+                                <t t-else="">
+                                    <small class="fw-bold"><i class="fa fa-arrow-down"/> <t t-esc="state.changes.open"/>% vs ant.</small>
+                                </t>
+                            </div>
+                        </div>
+                        <!-- KPI: Cerrados -->
+                        <div class="col-md-3">
+                            <div class="card text-white bg-success p-3 shadow-sm border-0" style="border-radius: 10px;">
+                                <h6 class="text-uppercase">Cerrados</h6>
+                                <h2 class="mb-0 fw-bold"><t t-esc="state.kpis.closed"/></h2>
+                                <t t-if="state.changes.closed &gt;= 0">
+                                    <small class="fw-bold"><i class="fa fa-arrow-up"/> <t t-esc="state.changes.closed"/>% vs ant.</small>
+                                </t>
+                                <t t-else="">
+                                    <small class="fw-bold"><i class="fa fa-arrow-down"/> <t t-esc="state.changes.closed"/>% vs ant.</small>
+                                </t>
+                            </div>
+                        </div>
+                        <!-- KPI: SLA -->
+                        <div class="col-md-3">
+                            <div class="card text-white bg-danger p-3 shadow-sm border-0" style="border-radius: 10px;">
+                                <h6 class="text-uppercase">SLA Incumplido</h6>
+                                <h2 class="mb-0 fw-bold"><t t-esc="state.kpis.sla_breached"/></h2>
+                                <t t-if="state.changes.sla_breached &lt;= 0">
+                                    <small class="fw-bold"><i class="fa fa-arrow-down"/> <t t-esc="state.changes.sla_breached"/>% vs ant.</small>
+                                </t>
+                                <t t-else="">
+                                    <small class="fw-bold"><i class="fa fa-arrow-up"/> <t t-esc="state.changes.sla_breached"/>% vs ant.</small>
+                                </t>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-7">
+                            <div class="card shadow-sm p-3 border-0" style="border-radius: 10px;">
+                                <h5 class="border-bottom pb-2 mb-3">Evolución (Creados vs Cerrados)</h5>
+                                <div style="height: 300px;">
+                                    <canvas t-ref="lineChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-5">
+                            <div class="card shadow-sm p-3 border-0" style="border-radius: 10px;">
+                                <h5 class="border-bottom pb-2 mb-3">Distribución por Estado</h5>
+                                <div style="height: 300px;">
+                                    <canvas t-ref="pieChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>

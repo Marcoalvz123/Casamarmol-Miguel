@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_technician_delay_tree" model="ir.ui.view">
+        <field name="name">support.technician.delay.tree</field>
+        <field name="model">support.technician.delay</field>
+        <field name="arch" type="xml">
+            <tree create="false" edit="false">
+                <field name="date_alert"/>
+                <field name="technician_id"/>
+                <field name="ticket_id"/>
+                <field name="time_taken" widget="float_time"/>
+                <field name="delay_reason"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="action_technician_delay" model="ir.actions.act_window">
+        <field name="name">Reporte de Retrasos de Técnicos</field>
+        <field name="res_model">support.technician.delay</field>
+        <field name="view_mode">tree,pivot,graph</field>
+    </record>
+
+    <menuitem id="menu_technician_delay" name="Retrasos de Técnicos" 
+              parent="menu_support_metrics_root" 
+              action="action_technician_delay" sequence="20"
+              groups="reportes_soporte.group_support_ticket_manager"/>
+</odoo>

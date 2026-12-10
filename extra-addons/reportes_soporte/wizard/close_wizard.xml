@@ -6,9 +6,11 @@
         <field name="arch" type="xml">
             <form string="Confirmar Salida">
                 <div class="alert alert-warning text-center" role="alert">
-                    <i class="fa fa-exclamation-triangle fa-2x mb-2"/>
-                    <h4>¿Estás seguro de que quieres salir?</h4>
-                    <p>Si sales ahora, perderás todo el progreso que no hayas guardado en este reporte.</p>
+                    <h4>
+                        <i class="fa fa-exclamation-triangle me-2" title="Advertencia">Advertencia</i> 
+                        ¿Estás seguro de que quieres salir?
+                    </h4>
+                    <p class="mb-0">Si sales ahora, perderás todo el progreso que no hayas guardado en este reporte.</p>
                 </div>
                 <footer>
                     <button string="Sí, perder progreso y salir" name="action_confirm" type="object" class="btn-danger"/>
@@ -16,5 +18,14 @@
                 </footer>
             </form>
         </field>
+    </record>
+
+    <!-- ACCIÓN PARA EL BOTÓN SALIR -->
+    <record id="action_support_ticket_close_wizard" model="ir.actions.act_window">
+        <field name="name">Confirmar Salida</field>
+        <field name="res_model">support.ticket.close.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="context">{'default_ticket_id': active_id}</field>
     </record>
 </odoo>
