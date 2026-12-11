@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_support_ticket_reopen_wizard_form" model="ir.ui.view">
+        <field name="name">support.ticket.reopen.wizard.form</field>
+        <field name="model">support.ticket.reopen.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Reabrir Ticket">
+                <div class="alert alert-warning text-center" role="alert">
+                    <h4><i class="fa fa-exclamation-triangle me-2"/> ¡Atención!</h4>
+                    <p class="mb-0">Si reabres el ticket, el técnico tendrá que revisarlo de nuevo. Por favor, explica qué pasó y adjunta fotos.</p>
+                </div>
+                <group>
+                    <field name="ticket_id" invisible="1"/>
+                    <field name="reason" nolabel="1" placeholder="Describe el problema actual detalladamente..."/>
+                    <field name="attachment_ids" widget="many2many_binary"/>
+                </group>
+                <footer>
+                    <button name="action_confirm" string="Confirmar Reapertura" type="object" class="btn-primary"/>
+                    <button string="Cancelar" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_support_ticket_reopen_wizard" model="ir.actions.act_window">
+        <field name="name">Reabrir Ticket</field>
+        <field name="res_model">support.ticket.reopen.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

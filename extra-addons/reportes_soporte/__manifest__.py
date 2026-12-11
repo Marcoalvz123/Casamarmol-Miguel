@@ -14,14 +14,20 @@
         'data/support_location_sequence.xml',
         'data/support_ticket_sequence.xml',
         'data/support_ticket_cron.xml',
+        
+        # 1. WIZARDS PRIMERO
         'wizard/close_wizard.xml',
         'wizard/support_solution_wizard.xml',
         'wizard/support_ticket_quick_filter.xml',
         'wizard/support_dashboard_wizard.xml',
+        'wizard/support_ticket_reopen_wizard.xml',
+        
+        # 2. VISTAS DESPUÉS
         'views/support_ticket_views.xml',
         'views/support_ticket_kanban.xml',
         'views/support_ticket_metrics.xml',
         'views/support_technician_delay_views.xml',
+        'views/res_users_views.xml',  # <-- ASEGÚRATE DE QUE ESTÉ AQUÍ
     ],
     'assets': {
         'web.assets_backend': [

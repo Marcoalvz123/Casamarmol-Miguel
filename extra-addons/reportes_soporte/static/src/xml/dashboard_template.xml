@@ -18,6 +18,7 @@
                 <div class="col-md-3">
                     <div class="card shadow-sm p-3 mb-3 border-0">
                         <h5 class="border-bottom pb-2 mb-3">Filtros de Búsqueda</h5>
+                        
                         <div class="mb-3">
                             <label class="form-label fw-bold">Desde</label>
                             <input type="date" class="form-control" t-model="state.filters.date_from" t-on-change="loadData"/>
@@ -44,6 +45,26 @@
                                 </t>
                             </select>
                         </div>
+                        <!-- NUEVO FILTRO: SISTEMA AFECTADO -->
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Sistema Afectado</label>
+                            <select class="form-select" t-model="state.filters.system_id" t-on-change="loadData">
+                                <option value="">Todos los sistemas</option>
+                                <option value="odoo">Odoo 17</option>
+                                <option value="profit">Profit</option>
+                                <option value="otro">Otro</option>
+                            </select>
+                        </div>
+                        <!-- NUEVO FILTRO: TÉCNICO -->
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Técnico</label>
+                            <select class="form-select" t-model="state.filters.user_id" t-on-change="loadData">
+                                <option value="">Todos los técnicos</option>
+                                <t t-foreach="state.technicians" t-as="tech" t-key="tech.id">
+                                    <option t-att-value="tech.id"><t t-esc="tech.name"/></option>
+                                </t>
+                            </select>
+                        </div>
                         <div class="mb-3">
                             <label class="form-label fw-bold">Estado del Ticket</label>
                             <select class="form-select" t-model="state.filters.stage" t-on-change="loadData">
@@ -61,12 +82,10 @@
 
                 <div class="col-md-9">
                     <div class="row mb-4">
-                        <!-- KPI: Total -->
                         <div class="col-md-3">
                             <div class="card text-white bg-primary p-3 shadow-sm border-0" style="border-radius: 10px;">
                                 <h6 class="text-uppercase">Total Tickets</h6>
                                 <h2 class="mb-0 fw-bold"><t t-esc="state.kpis.total"/></h2>
-                                <!-- AQUÍ ESTÁ EL ARREGLO: Se usan &gt;= y &lt;= -->
                                 <t t-if="state.changes.total &gt;= 0">
                                     <small class="fw-bold"><i class="fa fa-arrow-up"/> <t t-esc="state.changes.total"/>% vs ant.</small>
                                 </t>
@@ -75,7 +94,6 @@
                                 </t>
                             </div>
                         </div>
-                        <!-- KPI: Abiertos -->
                         <div class="col-md-3">
                             <div class="card text-white bg-warning p-3 shadow-sm border-0" style="border-radius: 10px;">
                                 <h6 class="text-uppercase">Abiertos</h6>
@@ -88,7 +106,6 @@
                                 </t>
                             </div>
                         </div>
-                        <!-- KPI: Cerrados -->
                         <div class="col-md-3">
                             <div class="card text-white bg-success p-3 shadow-sm border-0" style="border-radius: 10px;">
                                 <h6 class="text-uppercase">Cerrados</h6>
@@ -101,7 +118,6 @@
                                 </t>
                             </div>
                         </div>
-                        <!-- KPI: SLA -->
                         <div class="col-md-3">
                             <div class="card text-white bg-danger p-3 shadow-sm border-0" style="border-radius: 10px;">
                                 <h6 class="text-uppercase">SLA Incumplido</h6>
